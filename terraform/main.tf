@@ -28,7 +28,7 @@ variable "render_owner_id" {
 
 # 4. PostgreSQL database
 resource "render_postgres" "db" {
-  name    = "habittracker-pgdb"
+  name    = "habittracker-pgdb2"
   plan    = "free"
   version = "18"
   region  = "frankfurt"
