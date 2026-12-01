@@ -1,0 +1,67 @@
+# Lab credentials only; the database is reachable only inside the cluster
+apiVersion: v1
+kind: Secret
+metadata:
+  name: habit-db-secret
+type: Opaque
+stringData:
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: mysecretpassword
+  POSTGRES_DB: habitdb
+  DATABASE_URL: postgresql+psycopg2://postgres:mysecretpassword@habit-db:5432/habitdb
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: habit-db
+  labels:
+    app: habit-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: habit-db
+  template:
+    metadata:
+      labels:
+        app: habit-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: habit-db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: habit-db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: habit-db-secret
+                  key: POSTGRES_DB
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# ClusterIP: internal only, not exposed outside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: habit-db
+spec:
+  type: ClusterIP
+  selector:
+    app: habit-db
+  ports:
+    - port: 5432
+      targetPort: 5432
