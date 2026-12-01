@@ -10,6 +10,8 @@ from models import COLORS, Habit, HabitLog, db
 
 load_dotenv()
 
+APP_VERSION = os.environ.get("APP_VERSION", "1.0")
+
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
 db.init_app(app)
@@ -67,9 +69,9 @@ def index():
 def health():
     try:
         db.session.execute(text("SELECT 1"))
-        return jsonify(status="ok", db="connected")
+        return jsonify(status="ok", db="connected", version=APP_VERSION)
     except Exception as e:
-        return jsonify(status="error", db="disconnected", error=str(e)), 500
+        return jsonify(status="error", db="disconnected", version=APP_VERSION, error=str(e)), 500
 
 
 @app.route("/api/habits", methods=["GET"])
