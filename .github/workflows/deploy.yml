@@ -1,16 +1,44 @@
-name: Build and Push to ACR
+name: Build and Push Docker Image
 
 on:
   push:
     branches:
       - main
 
+env:
+  GHCR_IMAGE: ghcr.io/yevadjann/habit-tracker-app
+  ACR_IMAGE: habittrackeracr.azurecr.io/habit-tracker-app
+
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
+            -t $GHCR_IMAGE:latest \
+            -t $GHCR_IMAGE:${{ github.sha }} \
+            -t $ACR_IMAGE:${{ github.sha }} \
+            .
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push to GHCR
+        run: |
+          docker push $GHCR_IMAGE:latest
+          docker push $GHCR_IMAGE:${{ github.sha }}
 
       - name: Log in to ACR
         uses: azure/docker-login@v1
@@ -19,7 +47,5 @@ jobs:
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
-      - name: Build and push Docker image
-        run: |
-          docker build -t habittrackeracr.azurecr.io/habit-tracker-app:${{ github.sha }} .
-          docker push habittrackeracr.azurecr.io/habit-tracker-app:${{ github.sha }}
+      - name: Push to ACR
+        run: docker push $ACR_IMAGE:${{ github.sha }}
