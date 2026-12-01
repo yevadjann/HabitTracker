@@ -5,3 +5,9 @@ log.html
 report.html
 output.xml
 .env
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
